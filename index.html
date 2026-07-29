@@ -258,7 +258,7 @@
 
             <!-- Box 4: ปรับแรงแก้ -->
             <div class="box" style="border-left: 5px solid #00d2d3;">
-                <label style="color: #00d2d3;">🔧คำนวณขนาดและทิศทางของแรงที่ 3 ที่ทำให้แรงลัพธ์เป็นศูนย์</label>
+                <label style="color: #00d2d3;">🔧 คำนวณหาขนาดและทิศทางของแรงที่ 3 ที่ทำให้แรงลัพธ์จากทั้งสามแรงเป็นศูนย์</label>
                 
                 <label style="font-weight: normal; font-size: 12px; margin-top: 4px;">ขนาดแรง (N):</label>
                 <input type="range" id="ans_mag" min="0" max="15" value="0" step="0.1" oninput="document.getElementById('txt_mag').innerText = this.value">
@@ -341,7 +341,7 @@
 
 <script>
 // 📌 นำ Web App URL ที่ได้จาก Google Apps Script มาใส่ตรงนี้
-const GOOGLE_SCRIPT_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbz9kGelbm2JmIUepER92ZENo-60H30LHFWVfziGmZms7-HQ4rhhOzwANsfiXSwbWM9zRQ/exec";
+const GOOGLE_SCRIPT_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbz9kGelbm2JmIUepER92ZENo-60H30LHFWVfziGmZms7-HQ4rhhOzwANsfiXSwbWM9zRQ/execc";
 
 const canvas = document.getElementById('canvas');
 const ctx = canvas.getContext('2d');
@@ -359,6 +359,7 @@ let isFinished = false;
 let currentEvaluated = false;
 let autoResetTimer = null;
 
+// 🎯 รายการโจทย์คลังแรง (รวม 21 ข้อ)
 const standardProblems = [
     // --- 11 ข้อเดิม ---
     { f1: { m: 4, a: 0 },   f2: { m: 3, a: 90 } }, 
