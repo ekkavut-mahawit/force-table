@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Force Table Simulator - โรงเรียนมหาชนะชัยวิทยาคม</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #0f111a;
+            color: #ffffff;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+        .main-wrapper {
+            width: 100%;
+            max-width: 1450px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* 🏫 สไตล์ CSS ส่วนหัวโรงเรียน */
+        header { width: 100%; }
+        .school-header {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            background: #1a1d29;
+            padding: 16px 24px;
+            border-radius: 16px;
+            border: 1px solid #33384f;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+        }
+        .school-logo {
+            width: 75px;
+            height: 75px;
+            object-fit: contain;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 5px;
+        }
+        .header-info { display: flex; flex-direction: column; gap: 4px; }
+        .school-name { font-size: 22px; font-weight: bold; color: #ffffff; }
+        .teacher-name { font-size: 15px; color: #a0aec0; }
+        .app-title { font-size: 16px; font-weight: bold; color: #2ecc71; margin-top: 2px; }
+
+        /* Layout หลัก */
+        .container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            background: #1a1d29;
+            padding: 25px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        .panel-left { flex: 1.1; min-width: 320px; }
+        .panel-center { flex: 1.4; min-width: 580px; text-align: center; }
+        .panel-right { flex: 1; min-width: 300px; }
+        
+        h2, h3 { color: #2ecc71; margin-top: 0; font-size: 18px; }
+        .box {
+            background: #25293a;
+            padding: 12px 14px;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            border: 1px solid #33384f;
+        }
+        label { display: block; margin-bottom: 4px; font-weight: bold; font-size: 13px; }
+        
+        /* สไตล์ Input ข้อมูลนักเรียน */
+        .student-input-group {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr;
+            gap: 8px;
+        }
+        .student-input {
+            width: 100%;
+            padding: 8px 10px;
+            background: #141622;
+            border: 1px solid #33384f;
+            border-radius: 6px;
+            color: #4cc9f0;
+            font-size: 13px;
+            box-sizing: border-box;
+        }
+        .student-input:focus {
+            outline: none;
+            border-color: #00d2d3;
+        }
+
+        /* สไตล์ส่วนแสดงคะแนนและดาว */
+        .scoreboard {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #1e2436;
+            padding: 10px 14px;
+            border-radius: 8px;
+            border: 1px solid #ffd166;
+        }
+        .stars-container { font-size: 20px; color: #ffd166; letter-spacing: 2px; }
+        .score-text { font-size: 16px; font-weight: bold; color: #2ecc71; }
+        .attempt-text { font-size: 13px; color: #f1c40f; }
+
+        input[type=range] {
+            width: 100%;
+            padding: 5px 0;
+            accent-color: #00d2d3;
+            cursor: pointer;
+        }
+        button.action-btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+            margin-top: 6px;
+        }
+        .btn-pull { background: #f1c40f; color: #000; }
+        .btn-pull:hover { background: #f39c12; }
+        .btn-reset { background: #e74c3c; color: #fff; }
+        .btn-reset:hover { background: #c0392b; }
+        .btn-random { background: #3498db; color: #fff; }
+        .btn-random:hover { background: #2980b9; }
+        button:disabled { background: #4a5568 !important; color: #a0aec0 !important; cursor: not-allowed; }
+
+        .status-msg {
+            font-size: 15px;
+            font-weight: bold;
+            text-align: center;
+            min-height: 24px;
+            margin-top: 8px;
+        }
+        canvas { 
+            background: #141622; 
+            border-radius: 50%; 
+            border: 4px solid #34495e;
+            box-shadow: 0 0 20px rgba(0,0,0,0.6);
+        }
+
+        /* เครื่องคิดเลข CSS */
+        .calc-display-container { display: flex; gap: 6px; margin-bottom: 10px; }
+        .calc-display {
+            flex: 1;
+            height: 44px;
+            background: #141622;
+            border: 2px dashed #00d2d3;
+            border-radius: 8px;
+            color: #00d2d3;
+            font-size: 18px;
+            font-family: 'Courier New', Courier, monospace;
+            text-align: right;
+            padding: 6px 10px;
+            box-sizing: border-box;
+        }
+        .calc-display.drag-over { background: #1e3799; border-color: #f1c40f; }
+        .btn-save-val {
+            background: #9b59b6;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 0 10px;
+            font-weight: bold;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .memory-shelf-label { font-size: 11px; color: #a0aec0; margin-top: 10px; margin-bottom: 4px; display: flex; justify-content: space-between; }
+        .memory-shelf {
+            min-height: 40px;
+            background: #141622;
+            border: 1px solid #33384f;
+            border-radius: 8px;
+            padding: 4px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            align-items: center;
+        }
+        .memory-chip {
+            background: #485460;
+            color: #ffd166;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: grab;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            border: 1px solid #f5cd79;
+        }
+        .chip-del { color: #ff5252; font-size: 12px; cursor: pointer; }
+
+        .calc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
+        .calc-btn { padding: 10px 4px; font-size: 12px; font-weight: bold; border: none; border-radius: 6px; background: #33384f; color: #fff; cursor: pointer; }
+        .calc-btn.fn { background: #2e3859; color: #4cc9f0; }
+        .calc-btn.op { background: #d35400; color: #fff; }
+        .calc-btn.clear { background: #c0392b; color: #fff; }
+        .calc-btn.equal { background: #27ae60; color: #fff; grid-column: span 2; }
+        .mode-badge { font-size: 10px; background: #485460; color: #ffd166; padding: 2px 6px; border-radius: 4px; float: right; }
+    </style>
+</head>
+<body>
+
+<div class="main-wrapper">
+    <!-- 🏫 ส่วนหัวแสดงโลโก้ ชื่อโรงเรียน และครูผู้สอน -->
+    <header>
+        <div class="school-header">
+            <img src="logo.png" alt="โลโก้โรงเรียน" class="school-logo" onerror="this.src='https://ekkavut-mahawit.github.io/ESP32-Blockly/logo.png'">
+            <div class="header-info">
+                <div class="school-name">โรงเรียนมหาชนะชัยวิทยาคม</div>
+                <div class="teacher-name">ครูผู้สอน: ครูเอกวัฒน์ ทาศรีภู</div>
+                <div class="app-title">โต๊ะแรงลัพธ์</div>
+            </div>
+        </div>
+    </header>
+
+    <!-- พื้นที่ทำงานหลัก Simulator -->
+    <div class="container">
+        <!-- แผงซ้าย: ข้อมูลผู้เรียน & ควบคุมแรง -->
+        <div class="panel-left">
+            <!-- Box 1: ข้อมูลนักเรียน -->
+            <div class="box" style="border-left: 5px solid #3498db;">
+                <label style="color: #3498db;">👤 ข้อมูลผู้เรียน</label>
+                <div class="student-input-group">
+                    <input type="text" id="stdName" class="student-input" placeholder="ชื่อ-นามสกุล">
+                    <input type="text" id="stdClass" class="student-input" placeholder="ชั้น (เช่น ม.4/1)">
+                    <input type="text" id="stdNo" class="student-input" placeholder="เลขที่">
+                </div>
+            </div>
+
+            <!-- Box 2: แสดงคะแนน ดาว และจำนวนครั้ง -->
+            <div class="box" style="border-left: 5px solid #ffd166;">
+                <div class="scoreboard">
+                    <div>
+                        <div class="score-text">คะแนน: <span id="txtScore">0</span> / 5</div>
+                        <div class="attempt-text">ทดสอบแล้ว: <span id="txtAttempt">0</span> / 8 ครั้ง</div>
+                    </div>
+                    <div class="stars-container" id="starBox">
+                        ☆☆☆☆☆
+                    </div>
+                </div>
+            </div>
+
+            <!-- Box 3: โจทย์แรง -->
+            <div class="box" style="border-left: 5px solid #ff5252;">
+                <label style="color: #ff5252;">แรงที่ 1 (F₁): <span id="txt_f1"></span></label>
+                <label style="color: #2ecc71; margin-top: 4px;">แรงที่ 2 (F₂): <span id="txt_f2"></span></label>
+            </div>
+
+            <!-- Box 4: ปรับแรงแก้ -->
+            <div class="box" style="border-left: 5px solid #00d2d3;">
+                <label style="color: #00d2d3;">🔧 แรงต้านที่ต้องปรับแก้ (Equilibrant - E)</label>
+                
+                <label style="font-weight: normal; font-size: 12px; margin-top: 4px;">ขนาดแรง (N):</label>
+                <input type="range" id="ans_mag" min="0" max="15" value="0" step="0.1" oninput="document.getElementById('txt_mag').innerText = this.value">
+                <div style="font-size:12px; text-align: right; margin-bottom: 4px;">
+                    ขนาดที่เลือก: <b id="txt_mag" style="color:#00d2d3; font-size:15px;">0</b> N
+                </div>
+
+                <label style="font-weight: normal; font-size: 12px;">มุม (°):</label>
+                <input type="range" id="ans_ang" min="0" max="360" value="180" step="1" oninput="document.getElementById('txt_ang').innerText = this.value">
+                <div style="font-size:12px; text-align: right;">
+                    มุมที่เลือก: <b id="txt_ang" style="color:#00d2d3; font-size:15px;">180</b>°
+                </div>
+            </div>
+
+            <button class="action-btn btn-pull" id="btnPin" onclick="togglePin()">📌 ดึงหมุดออก (Pull Pin)</button>
+            <button class="action-btn btn-random" id="btnRandom" onclick="generateNewProblem()">🎲 ข้าม / สุ่มโจทย์ใหม่</button>
+
+            <div class="status-msg" id="statusText">ล็อกหมุดอยู่: พร้อมทดสอบ</div>
+        </div>
+
+        <!-- แผงกลาง: โต๊ะ Force Table -->
+        <div class="panel-center">
+            <canvas id="canvas" width="580" height="580"></canvas>
+        </div>
+
+        <!-- แผงขวา: เครื่องคิดเลขวิทยาศาสตร์ -->
+        <div class="panel-right">
+            <div class="box">
+                <h3>🧮 เครื่องคิดเลขฟิสิกส์ <span class="mode-badge">DEG Mode</span></h3>
+                
+                <div class="calc-display-container">
+                    <input type="text" id="calcDisplay" class="calc-display" value="0" readonly>
+                    <button class="btn-save-val" onclick="saveCurrentResult()">📌 เก็บค่า</button>
+                </div>
+
+                <div class="memory-shelf-label">
+                    <span>📦 แท่นเก็บคำตอบ (Drag & Drop)</span>
+                </div>
+                <div id="memoryShelf" class="memory-shelf"></div>
+                
+                <div class="calc-grid">
+                    <button class="calc-btn clear" onclick="calcClear()">C</button>
+                    <button class="calc-btn clear" onclick="calcDel()">DEL</button>
+                    <button class="calc-btn fn" onclick="calcSqrt()">√x</button>
+                    <button class="calc-btn op" onclick="calcOp('/')">÷</button>
+
+                    <button class="calc-btn fn" onclick="calcTrig('sin')">sin</button>
+                    <button class="calc-btn fn" onclick="calcTrig('cos')">cos</button>
+                    <button class="calc-btn fn" onclick="calcTrig('tan')">tan</button>
+                    <button class="calc-btn op" onclick="calcOp('*')">×</button>
+
+                    <button class="calc-btn fn" onclick="calcArcTrig('asin')">asin</button>
+                    <button class="calc-btn fn" onclick="calcArcTrig('acos')">acos</button>
+                    <button class="calc-btn fn" onclick="calcArcTrig('atan')">atan</button>
+                    <button class="calc-btn op" onclick="calcOp('-')">-</button>
+
+                    <button class="calc-btn" onclick="calcNum('7')">7</button>
+                    <button class="calc-btn" onclick="calcNum('8')">8</button>
+                    <button class="calc-btn" onclick="calcNum('9')">9</button>
+                    <button class="calc-btn op" onclick="calcOp('+')">+</button>
+
+                    <button class="calc-btn" onclick="calcNum('4')">4</button>
+                    <button class="calc-btn" onclick="calcNum('5')">5</button>
+                    <button class="calc-btn" onclick="calcNum('6')">6</button>
+                    <button class="calc-btn fn" onclick="calcNum('(')">(</button>
+
+                    <button class="calc-btn" onclick="calcNum('1')">1</button>
+                    <button class="calc-btn" onclick="calcNum('2')">2</button>
+                    <button class="calc-btn" onclick="calcNum('3')">3</button>
+                    <button class="calc-btn fn" onclick="calcNum(')')">)</button>
+
+                    <button class="calc-btn" onclick="calcNum('0')">0</button>
+                    <button class="calc-btn" onclick="calcNum('.')">.</button>
+                    <button class="calc-btn equal" onclick="calcEqual()">=</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// 📌 นำ Web App URL ที่ได้จาก Google Apps Script มาใส่ตรงนี้
+const GOOGLE_SCRIPT_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbz9kGelbm2JmIUepER92ZENo-60H30LHFWVfziGmZms7-HQ4rhhOzwANsfiXSwbWM9zRQ/exec";
+
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const cx = canvas.width / 2;
+const cy = canvas.height / 2;
+const scale = 25;           
+const tableRadius = 255;   
+
+// ระบบคะแนนและสถานะ
+let score = 0;
+let attempts = 0;
+const maxAttempts = 8;
+const maxScore = 5;
+let isFinished = false;
+let currentEvaluated = false;
+let autoResetTimer = null;
+
+const standardProblems = [
+    { f1: { m: 4, a: 0 },   f2: { m: 3, a: 90 } }, 
+    { f1: { m: 3, a: 0 },   f2: { m: 4, a: 90 } }, 
+    { f1: { m: 5, a: 0 },   f2: { m: 5, a: 90 } }, 
+    { f1: { m: 5, a: 0 },   f2: { m: 5, a: 120 } },
+    { f1: { m: 3, a: 0 },   f2: { m: 3, a: 60 } }, 
+    { f1: { m: 5, a: 30 },  f2: { m: 5, a: 150 } },
+    { f1: { m: 4, a: 60 },  f2: { m: 4, a: 180 } },
+    { f1: { m: 5, a: 90 },  f2: { m: 5, a: 210 } },
+    { f1: { m: 8, a: 0 },   f2: { m: 3, a: 180 } },
+    { f1: { m: 6, a: 0 },   f2: { m: 8, a: 90 } }, 
+    { f1: { m: 8, a: 0 },   f2: { m: 6, a: 90 } }  
+];
+
+let f1 = { m: 4, a: 0 };
+let f2 = { m: 3, a: 90 };
+let isPinPulled = false;
+let ring = { x: 0, y: 0, vx: 0, vy: 0 };
+
+function generateNewProblem() {
+    if (isFinished) return;
+    const p = standardProblems[Math.floor(Math.random() * standardProblems.length)];
+    f1 = { ...p.f1 };
+    f2 = { ...p.f2 };
+
+    document.getElementById('txt_f1').innerText = `${f1.m} N @ ${f1.a}°`;
+    document.getElementById('txt_f2').innerText = `${f2.m} N @ ${f2.a}°`;
+    
+    resetPin(false);
+}
+
+function togglePin() {
+    if (isFinished) return;
+
+    // ตรวจสอบการกรอกข้อมูลนักเรียน
+    const name = document.getElementById('stdName').value.trim();
+    const sClass = document.getElementById('stdClass').value.trim();
+    const no = document.getElementById('stdNo').value.trim();
+
+    if (!name || !sClass || !no) {
+        alert("⚠️ กรุณากรอกข้อมูล ชื่อ-นามสกุล, ชั้น และเลขที่ ให้ครบถ้วนก่อนทดสอบ!");
+        return;
+    }
+
+    if (!isPinPulled) {
+        isPinPulled = true;
+        currentEvaluated = false;
+        attempts++;
+        document.getElementById('txtAttempt').innerText = attempts;
+        
+        document.getElementById('btnPin').innerText = "📍 ใส่หมุดคืน & รับโจทย์ใหม่";
+        document.getElementById('btnPin').className = "action-btn btn-reset";
+        document.getElementById('statusText').innerText = "กำลังทดสอบสมดุล...";
+        document.getElementById('statusText').style.color = "#f1c40f";
+    } else {
+        resetPin(true); // เปลี่ยนโจทย์ใหม่ทันทีเมื่อกดปุ่มรีเซ็ต
+    }
+}
+
+function resetPin(changeProblem = false) {
+    if (autoResetTimer) clearTimeout(autoResetTimer);
+
+    isPinPulled = false;
+    ring = { x: 0, y: 0, vx: 0, vy: 0 };
+    document.getElementById('btnPin').innerText = "📌 ดึงหมุดออก (Pull Pin)";
+    document.getElementById('btnPin').className = "action-btn btn-pull";
+    document.getElementById('statusText').innerText = "ล็อกหมุดอยู่: พร้อมทดสอบ";
+    document.getElementById('statusText').style.color = "#ffffff";
+
+    if (changeProblem && !isFinished) {
+        generateNewProblem();
+    } else {
+        draw();
+    }
+}
+
+function updateStars() {
+    let starsStr = "";
+    for (let i = 1; i <= maxScore; i++) {
+        starsStr += (i <= score) ? "⭐" : "☆";
+    }
+    document.getElementById('starBox').innerText = starsStr;
+}
+
+function updatePhysics() {
+    if (!isPinPulled || isFinished) return;
+
+    const e_m = parseFloat(document.getElementById('ans_mag').value) || 0;
+    const e_a = parseFloat(document.getElementById('ans_ang').value) || 0;
+
+    const f1x = f1.m * Math.cos(f1.a * Math.PI / 180);
+    const f1y = f1.m * Math.sin(f1.a * Math.PI / 180);
+    const f2x = f2.m * Math.cos(f2.a * Math.PI / 180);
+    const f2y = f2.m * Math.sin(f2.a * Math.PI / 180);
+    const ex  = e_m  * Math.cos(e_a  * Math.PI / 180);
+    const ey  = e_m  * Math.sin(e_a  * Math.PI / 180);
+
+    const netX = f1x + f2x + ex;
+    const netY = f1y + f2y + ey;
+    const netForce = Math.sqrt(netX * netX + netY * netY);
+
+    // ตอบถูก (สมดุล)
+    if (netForce < 0.3) {
+        document.getElementById('statusText').innerText = "🎉 สำเร็จ! ระบบอยู่ในสภาวะสมดุล (+1 คะแนน)";
+        document.getElementById('statusText').style.color = "#2ecc71";
+        
+        if (!currentEvaluated) {
+            currentEvaluated = true;
+            if (score < maxScore) {
+                score++;
+                document.getElementById('txtScore').innerText = score;
+                updateStars();
+            }
+            checkGameEnd();
+
+            // เปลี่ยนโจทย์ใหม่อัตโนมัติใน 1.8 วินาที
+            if (!isFinished) {
+                autoResetTimer = setTimeout(() => { resetPin(true); }, 1800);
+            }
+        }
+        return;
+    }
+
+    ring.vx += netX * 0.05;
+    ring.vy += netY * 0.05;
+    ring.x += ring.vx;
+    ring.y += ring.vy;
+
+    const dist = Math.sqrt(ring.x * ring.x + ring.y * ring.y);
+    if (dist > 180) {
+        document.getElementById('statusText').innerText = "💥 ล้มเหลว! แรงไม่สมดุล ห่วงชนหมุด";
+        document.getElementById('statusText').style.color = "#ff5252";
+        
+        if (!currentEvaluated) {
+            currentEvaluated = true;
+            checkGameEnd();
+
+            // เปลี่ยนโจทย์ใหม่อัตโนมัติใน 1.8 วินาที
+            if (!isFinished) {
+                autoResetTimer = setTimeout(() => { resetPin(true); }, 1800);
+            }
+        }
+        return;
+    }
+
+    requestAnimationFrame(loop);
+}
+
+function checkGameEnd() {
+    if (score >= maxScore || attempts >= maxAttempts) {
+        isFinished = true;
+        document.getElementById('btnPin').disabled = true;
+        document.getElementById('btnRandom').disabled = true;
+
+        const msg = `🏆 จบการทดสอบ!\nคะแนนที่ได้: ${score} / 5 คะแนน\nจำนวนครั้งที่ใช้: ${attempts} / 8 ครั้ง`;
+        alert(msg);
+        document.getElementById('statusText').innerText = `🏆 จบการทดสอบ | คะแนนสรุป: ${score}/5 (ใช้ไป ${attempts}/8 ครั้ง)`;
+        document.getElementById('statusText').style.color = "#ffd166";
+
+        // บันทึกข้อมูลลง Google Sheet อัตโนมัติ
+        sendDataToGoogleSheet();
+    }
+}
+
+function sendDataToGoogleSheet() {
+    const name = document.getElementById('stdName').value.trim();
+    const sClass = document.getElementById('stdClass').value.trim();
+    const no = document.getElementById('stdNo').value.trim();
+
+    const payload = {
+        name: name,
+        sClass: sClass,
+        no: no,
+        score: score,
+        attempts: attempts,
+        timestamp: new Date().toLocaleString("th-TH")
+    };
+
+    if (GOOGLE_SCRIPT_WEB_APP_URL.includes("YOUR_SCRIPT_ID_HERE")) {
+        console.warn("ยังไม่ได้ตั้งค่า Google Script Web App URL");
+        return;
+    }
+
+    fetch(GOOGLE_SCRIPT_WEB_APP_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+    })
+    .then(() => {
+        alert("✅ บันทึกคะแนนลง Google Sheet เรียบร้อยแล้วครับ!");
+    })
+    .catch((error) => {
+        console.error("Error saving score:", error);
+    });
+}
+
+function drawDegreeScale() {
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    for (let deg = 0; deg < 360; deg++) {
+        const rad = deg * Math.PI / 180;
+        let tickLength = 5;       
+        let strokeColor = '#4a5568';
+        let lineWidth = 1;
+        let isMajor30 = (deg % 30 === 0);
+
+        if (isMajor30) {
+            tickLength = 16;      
+            strokeColor = '#ffd166'; 
+            lineWidth = 2.5;
+        } else if (deg % 10 === 0) {
+            tickLength = 11;      
+            strokeColor = '#4cc9f0'; 
+            lineWidth = 1.8;
+        } else if (deg % 5 === 0) {
+            tickLength = 8;       
+            strokeColor = '#a0aec0';
+            lineWidth = 1.2;
+        }
+
+        const x1 = cx + tableRadius * Math.cos(rad);
+        const y1 = cy - tableRadius * Math.sin(rad);
+        const x2 = cx + (tableRadius - tickLength) * Math.cos(rad);
+        const y2 = cy - (tableRadius - tickLength) * Math.sin(rad);
+
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.strokeStyle = strokeColor;
+        ctx.lineWidth = lineWidth;
+        ctx.stroke();
+
+        if (isMajor30) {
+            const labelRadius = tableRadius - 30;
+            const lx = cx + labelRadius * Math.cos(rad);
+            const ly = cy - labelRadius * Math.sin(rad);
+
+            ctx.fillStyle = '#ffd166';
+            ctx.font = 'bold 12px Segoe UI, sans-serif';
+            ctx.fillText(`${deg}°`, lx, ly);
+        }
+    }
+}
+
+function drawVector(m, a, color, label) {
+    const rad = a * Math.PI / 180;
+    const startX = cx + ring.x;
+    const startY = cy - ring.y;
+
+    const dx = (m * scale) * Math.cos(rad);
+    const dy = -(m * scale) * Math.sin(rad);
+
+    const targetX = startX + dx;
+    const targetY = startY + dy;
+
+    ctx.beginPath();
+    ctx.moveTo(startX, startY);
+    ctx.lineTo(targetX, targetY);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 3.5;
+    ctx.stroke();
+
+    const arrowSize = 12;
+    const angle = Math.atan2(dy, dx);
+
+    ctx.beginPath();
+    ctx.moveTo(targetX, targetY);
+    ctx.lineTo(targetX - arrowSize * Math.cos(angle - Math.PI / 6), targetY - arrowSize * Math.sin(angle - Math.PI / 6));
+    ctx.lineTo(targetX - arrowSize * Math.cos(angle + Math.PI / 6), targetY - arrowSize * Math.sin(angle + Math.PI / 6));
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+
+    const midX = (startX + targetX) / 2;
+    const midY = (startY + targetY) / 2;
+
+    const perpAngle = angle + Math.PI / 2;
+    const offsetDist = 16;
+    const textX = midX + offsetDist * Math.cos(perpAngle);
+    const textY = midY + offsetDist * Math.sin(perpAngle);
+
+    ctx.font = 'bold 12px Segoe UI, sans-serif';
+    const textWidth = ctx.measureText(label).width;
+    const padding = 6;
+
+    ctx.fillStyle = '#141622';
+    ctx.fillRect(textX - textWidth / 2 - padding, textY - 10, textWidth + padding * 2, 20);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(textX - textWidth / 2 - padding, textY - 10, textWidth + padding * 2, 20);
+
+    ctx.fillStyle = color;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, textX, textY);
+}
+
+function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, tableRadius, 0, Math.PI * 2);
+    ctx.fillStyle = '#1e2230';
+    ctx.fill();
+    ctx.strokeStyle = '#4cc9f0';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    drawDegreeScale();
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+    ctx.fillStyle = isPinPulled ? '#718093' : '#ff5252';
+    ctx.fill();
+
+    const e_m = parseFloat(document.getElementById('ans_mag').value) || 0;
+    const e_a = parseFloat(document.getElementById('ans_ang').value) || 0;
+
+    drawVector(f1.m, f1.a, '#ff5252', `F1 (${f1.m}N)`);
+    drawVector(f2.m, f2.a, '#2ecc71', `F2 (${f2.m}N)`);
+    if(e_m > 0) drawVector(e_m, e_a, '#00d2d3', `E (${e_m}N)`);
+
+    ctx.beginPath();
+    ctx.arc(cx + ring.x, cy - ring.y, 18, 0, Math.PI * 2);
+    ctx.strokeStyle = '#ffd166';
+    ctx.lineWidth = 4.5;
+    ctx.stroke();
+}
+
+function loop() {
+    updatePhysics();
+    draw();
+}
+
+// ==================== ระบบเครื่องคิดเลขวิทยาศาสตร์ + Drag & Drop ====================
+const calcDisp = document.getElementById('calcDisplay');
+let isNewCalc = true;
+
+function calcNum(val) {
+    if (calcDisp.value === "0" || calcDisp.value === "Error" || isNewCalc) {
+        calcDisp.value = val;
+        isNewCalc = false;
+    } else {
+        calcDisp.value += val;
+    }
+}
+
+function calcOp(op) {
+    calcDisp.value += op;
+    isNewCalc = false;
+}
+
+function calcClear() {
+    calcDisp.value = "0";
+    isNewCalc = true;
+}
+
+function calcDel() {
+    if (calcDisp.value.length > 1 && calcDisp.value !== "Error") {
+        calcDisp.value = calcDisp.value.slice(0, -1);
+    } else {
+        calcDisp.value = "0";
+        isNewCalc = true;
+    }
+}
+
+function calcEqual() {
+    try {
+        let expr = calcDisp.value.replace(/×/g, '*').replace(/÷/g, '/');
+        let res = eval(expr);
+        calcDisp.value = Number.isInteger(res) ? res : parseFloat(res.toFixed(4));
+        isNewCalc = true;
+    } catch (e) {
+        calcDisp.value = "Error";
+        isNewCalc = true;
+    }
+}
+
+function calcTrig(fn) {
+    try {
+        let val = parseFloat(calcDisp.value);
+        let rad = val * Math.PI / 180;
+        let res = 0;
+        if (fn === 'sin') res = Math.sin(rad);
+        if (fn === 'cos') res = Math.cos(rad);
+        if (fn === 'tan') res = Math.tan(rad);
+        calcDisp.value = parseFloat(res.toFixed(4));
+        isNewCalc = true;
+    } catch (e) {
+        calcDisp.value = "Error";
+    }
+}
+
+function calcArcTrig(fn) {
+    try {
+        let val = parseFloat(calcDisp.value);
+        let rad = 0;
+        if (fn === 'asin') rad = Math.asin(val);
+        if (fn === 'acos') rad = Math.acos(val);
+        if (fn === 'atan') rad = Math.atan(val);
+        let deg = rad * 180 / Math.PI;
+        calcDisp.value = parseFloat(deg.toFixed(2));
+        isNewCalc = true;
+    } catch (e) {
+        calcDisp.value = "Error";
+    }
+}
+
+function calcSqrt() {
+    try {
+        let val = parseFloat(calcDisp.value);
+        if (val < 0) {
+            calcDisp.value = "Error";
+        } else {
+            let res = Math.sqrt(val);
+            calcDisp.value = Number.isInteger(res) ? res : parseFloat(res.toFixed(4));
+        }
+        isNewCalc = true;
+    } catch (e) {
+        calcDisp.value = "Error";
+    }
+}
+
+function saveCurrentResult() {
+    const val = calcDisp.value;
+    if (!val || val === "Error") return;
+
+    const shelf = document.getElementById('memoryShelf');
+    const chip = document.createElement('div');
+    chip.className = 'memory-chip';
+    chip.draggable = true;
+    chip.innerText = val;
+
+    chip.ondragstart = (e) => { e.dataTransfer.setData('text/plain', val); };
+    chip.onclick = () => {
+        if (isNewCalc || calcDisp.value === "0" || calcDisp.value === "Error") {
+            calcDisp.value = val;
+        } else {
+            calcDisp.value += val;
+        }
+        isNewCalc = false;
+    };
+
+    const delBtn = document.createElement('span');
+    delBtn.className = 'chip-del';
+    delBtn.innerHTML = '&times;';
+    delBtn.onclick = (e) => { e.stopPropagation(); chip.remove(); };
+
+    chip.appendChild(delBtn);
+    shelf.appendChild(chip);
+}
+
+calcDisp.ondragover = (e) => { e.preventDefault(); calcDisp.classList.add('drag-over'); };
+calcDisp.ondragleave = () => { calcDisp.classList.remove('drag-over'); };
+calcDisp.ondrop = (e) => {
+    e.preventDefault();
+    calcDisp.classList.remove('drag-over');
+    const data = e.dataTransfer.getData('text/plain');
+    if (data) {
+        if (isNewCalc || calcDisp.value === "0" || calcDisp.value === "Error") {
+            calcDisp.value = data;
+        } else {
+            calcDisp.value += data;
+        }
+        isNewCalc = false;
+    }
+};
+
+// เริ่มต้นระบบ
+generateNewProblem();
+setInterval(loop, 1000 / 60);
+</script>
+
+</body>
+</html>
