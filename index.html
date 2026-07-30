@@ -381,6 +381,10 @@ let isFinished = false;
 let currentEvaluated = false;
 let autoResetTimer = null;
 
+// 🔒 ระบบ Strict Calculator Lock Tracking
+let calcHistoryThisProblem = [];
+let relevantValues = [];
+
 // 🎯 รายการโจทย์คลังแรง (รวม 21 ข้อ)
 const standardProblems = [
     { f1: { m: 4, a: 0 },   f2: { m: 3, a: 90 } }, 
@@ -427,6 +431,45 @@ function syncAngInput(val) {
     document.getElementById('num_ang').value = v;
 }
 
+// 🧮 คำนวณค่าตัวแปรทางฟิสิกส์ที่เกี่ยวข้องกับโจทย์ข้อปัจจุบัน
+function computeRelevantValues() {
+    relevantValues = [];
+    calcHistoryThisProblem = [];
+
+    const f1x = f1.m * Math.cos(f1.a * Math.PI / 180);
+    const f1y = f1.m * Math.sin(f1.a * Math.PI / 180);
+    const f2x = f2.m * Math.cos(f2.a * Math.PI / 180);
+    const f2y = f2.m * Math.sin(f2.a * Math.PI / 180);
+
+    const rx = f1x + f2x;
+    const ry = f1y + f2y;
+    const R = Math.sqrt(rx * rx + ry * ry);
+
+    let angR = Math.atan2(ry, rx) * 180 / Math.PI;
+    if (angR < 0) angR += 360;
+    let angE = (angR + 180) % 360;
+
+    // เติมค่าเป้าหมายที่ถือว่ามีความเกี่ยวข้องกับการคำนวณ
+    relevantValues.push(f1.m, f2.m);
+    relevantValues.push(f1x, f1y, f2x, f2y);
+    relevantValues.push(rx, ry);
+    relevantValues.push(R);
+    relevantValues.push(angR, angE);
+    relevantValues.push(f1.m * f1.m, f2.m * f2.m, f1.m * f1.m + f2.m * f2.m);
+    relevantValues.push(rx * rx + ry * ry);
+
+    // เพิ่มมุมเทียบเคียง (เช่น มุมแหลม/มุมฉากในสามเหลี่ยมแรง)
+    let refAngleR = (angR > 180) ? angR - 180 : angR;
+    let refAngleE = (angE > 180) ? angE - 180 : angE;
+    relevantValues.push(refAngleR, refAngleE);
+}
+
+function recordCalcResult(val) {
+    if (typeof val === 'number' && !isNaN(val) && isFinite(val)) {
+        calcHistoryThisProblem.push(val);
+    }
+}
+
 function generateNewProblem() {
     if (isFinished) return;
     const p = standardProblems[Math.floor(Math.random() * standardProblems.length)];
@@ -436,13 +479,14 @@ function generateNewProblem() {
     document.getElementById('txt_f1').innerText = `${f1.m} N @ ${f1.a}°`;
     document.getElementById('txt_f2').innerText = `${f2.m} N @ ${f2.a}°`;
     
+    computeRelevantValues();
     resetPin(false);
 }
 
 function togglePin() {
     if (isFinished) return;
 
-    // ตรวจสอบการกรอกข้อมูลนักเรียน
+    // 1. ตรวจสอบการกรอกข้อมูลนักเรียน
     const name = document.getElementById('stdName').value.trim();
     const sClass = document.getElementById('stdClass').value.trim();
     const no = document.getElementById('stdNo').value.trim();
@@ -453,6 +497,28 @@ function togglePin() {
     }
 
     if (!isPinPulled) {
+        // 2. Strict Calculator Lock - ตรวจสอบการใช้งานเครื่องคิดเลข
+        if (calcHistoryThisProblem.length === 0) {
+            alert("⚠️ กรุณาแสดงขั้นตอนการคิดในเครื่องคิดเลขก่อนทดสอบ!");
+            return;
+        }
+
+        // 3. Relevance Check - ตรวจสอบความเกี่ยวข้องของผลลัพธ์กับโจทย์
+        const isRelevant = calcHistoryThisProblem.some(calcVal => {
+            return relevantValues.some(relVal => {
+                const diff = Math.abs(calcVal - relVal);
+                if (diff < 0.25) return true;
+                if (Math.abs(relVal) > 0.01 && Math.abs((calcVal - relVal) / relVal) < 0.05) return true;
+                return false;
+            });
+        });
+
+        if (!isRelevant) {
+            alert("⚠️ ผลลัพธ์ในเครื่องคิดเลขไม่เกี่ยวข้องกับโจทย์ข้อนี้! กรุณาใช้เครื่องคิดเลขในการคำนวณแตกแรงหรือหาแรงลัพธ์ก่อน");
+            return;
+        }
+
+        // ผ่านเงื่อนไขทั้งหมด -> อนุญาตให้ปลดล็อกหมุด
         isPinPulled = true;
         currentEvaluated = false;
         attempts++;
@@ -740,7 +806,7 @@ function mainLoop() {
     requestAnimationFrame(mainLoop);
 }
 
-// ==================== ระบบเครื่องคิดเลขวิทยาศาสตร์ + Drag & Drop ====================
+// ==================== ระบบเครื่องคิดเลขวิทยาศาสตร์ + Record Results ====================
 const calcDisp = document.getElementById('calcDisplay');
 let isNewCalc = true;
 
@@ -786,7 +852,9 @@ function calcEqual() {
     if (isNaN(res) || !isFinite(res)) {
         calcDisp.value = "Error";
     } else {
-        calcDisp.value = Number.isInteger(res) ? res : parseFloat(res.toFixed(4));
+        let finalVal = Number.isInteger(res) ? res : parseFloat(res.toFixed(4));
+        calcDisp.value = finalVal;
+        recordCalcResult(finalVal);
     }
     isNewCalc = true;
 }
@@ -805,7 +873,9 @@ function calcTrig(fn) {
 
     if (Math.abs(res) < 1e-12) res = 0; // ป้องกันปัญหา Floating Point ของ JS
 
-    calcDisp.value = parseFloat(res.toFixed(4));
+    let finalVal = parseFloat(res.toFixed(4));
+    calcDisp.value = finalVal;
+    recordCalcResult(finalVal);
     isNewCalc = true;
 }
 
@@ -825,7 +895,9 @@ function calcArcTrig(fn) {
         return;
     }
     let deg = rad * 180 / Math.PI;
-    calcDisp.value = parseFloat(deg.toFixed(2));
+    let finalVal = parseFloat(deg.toFixed(2));
+    calcDisp.value = finalVal;
+    recordCalcResult(finalVal);
     isNewCalc = true;
 }
 
@@ -835,7 +907,9 @@ function calcSqrt() {
         calcDisp.value = "Error";
     } else {
         let res = Math.sqrt(val);
-        calcDisp.value = Number.isInteger(res) ? res : parseFloat(res.toFixed(4));
+        let finalVal = Number.isInteger(res) ? res : parseFloat(res.toFixed(4));
+        calcDisp.value = finalVal;
+        recordCalcResult(finalVal);
     }
     isNewCalc = true;
 }
