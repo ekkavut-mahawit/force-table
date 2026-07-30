@@ -106,6 +106,18 @@
         .score-text { font-size: 16px; font-weight: bold; color: #2ecc71; }
         .attempt-text { font-size: 13px; color: #f1c40f; }
 
+        /* Badge แสดงระดับความยากของข้อ */
+        .level-badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+        .level-easy { background: rgba(46, 204, 113, 0.2); color: #2ecc71; border: 1px solid #2ecc71; }
+        .level-normal { background: rgba(52, 152, 219, 0.2); color: #3498db; border: 1px solid #3498db; }
+
         .input-row {
             display: flex;
             align-items: center;
@@ -274,6 +286,7 @@
 
             <!-- Box 3: โจทย์แรง -->
             <div class="box" style="border-left: 5px solid #ff5252;">
+                <div id="levelBadge" class="level-badge level-easy">🟢 ระดับง่าย (ข้อที่ 1/8)</div>
                 <label style="color: #ff5252;">แรงที่ 1 (F₁): <span id="txt_f1"></span></label>
                 <label style="color: #2ecc71; margin-top: 4px;">แรงที่ 2 (F₂): <span id="txt_f2"></span></label>
             </div>
@@ -385,8 +398,26 @@ let autoResetTimer = null;
 let calcHistoryThisProblem = [];
 let relevantValues = [];
 
-// 🎯 รายการโจทย์คลังแรง (รวม 21 ข้อ)
-const standardProblems = [
+// 🎯 คลังโจทย์ แบ่งเป็น 2 หมวด: ข้อง่าย (ทิศเดียวกัน/ตรงข้าม) & ข้อทั่วไป
+// 🟢 หมวดที่ 1: ข้อง่าย (ทิศเดียวกัน 0° หรือ ทิศตรงข้าม 180°) - จำนวน 3 ข้อแรกสำหรับนักเรียน
+const easyProblems = [
+    // ทิศเดียวกัน (Same Direction)
+    { f1: { m: 4, a: 0 },   f2: { m: 3, a: 0 } },      // R = 7 @ 0° -> E = 7 @ 180°
+    { f1: { m: 5, a: 90 },  f2: { m: 3, a: 90 } },     // R = 8 @ 90° -> E = 8 @ 270°
+    { f1: { m: 4, a: 180 }, f2: { m: 2, a: 180 } },    // R = 6 @ 180° -> E = 6 @ 0°
+    { f1: { m: 3, a: 45 },  f2: { m: 2, a: 45 } },     // R = 5 @ 45° -> E = 5 @ 225°
+    { f1: { m: 6, a: 270 }, f2: { m: 4, a: 270 } },    // R = 10 @ 270° -> E = 10 @ 90°
+    
+    // ทิศตรงข้ามกัน (Opposite Direction)
+    { f1: { m: 8, a: 0 },   f2: { m: 3, a: 180 } },    // R = 5 @ 0° -> E = 5 @ 180°
+    { f1: { m: 7, a: 90 },  f2: { m: 4, a: 270 } },    // R = 3 @ 90° -> E = 3 @ 270°
+    { f1: { m: 9, a: 180 }, f2: { m: 4, a: 0 } },      // R = 5 @ 180° -> E = 5 @ 0°
+    { f1: { m: 6, a: 30 },  f2: { m: 2, a: 210 } },    // R = 4 @ 30° -> E = 4 @ 210°
+    { f1: { m: 8, a: 120 }, f2: { m: 3, a: 300 } }     // R = 5 @ 120° -> E = 5 @ 300°
+];
+
+// 🔵 หมวดที่ 2: ข้อทั่วไป (ตั้งฉาก / ทำมุมต่อกัน) - ข้อที่ 4 เป็นต้นไป
+const normalProblems = [
     { f1: { m: 4, a: 0 },   f2: { m: 3, a: 90 } }, 
     { f1: { m: 3, a: 0 },   f2: { m: 4, a: 90 } }, 
     { f1: { m: 5, a: 0 },   f2: { m: 5, a: 90 } }, 
@@ -395,7 +426,6 @@ const standardProblems = [
     { f1: { m: 5, a: 30 },  f2: { m: 5, a: 150 } },
     { f1: { m: 4, a: 60 },  f2: { m: 4, a: 180 } },
     { f1: { m: 5, a: 90 },  f2: { m: 5, a: 210 } },
-    { f1: { m: 8, a: 0 },   f2: { m: 3, a: 180 } },
     { f1: { m: 6, a: 0 },   f2: { m: 8, a: 90 } }, 
     { f1: { m: 8, a: 0 },   f2: { m: 6, a: 90 } },
     { f1: { m: 5, a: 0 },   f2: { m: 12, a: 90 } }, 
@@ -410,8 +440,9 @@ const standardProblems = [
     { f1: { m: 5, a: 180 }, f2: { m: 12, a: 270 } } 
 ];
 
+let problemCount = 0; // ตัวนับข้อของนักเรียนในรอบนี้
 let f1 = { m: 4, a: 0 };
-let f2 = { m: 3, a: 90 };
+let f2 = { m: 3, a: 0 };
 let isPinPulled = false;
 let ring = { x: 0, y: 0, vx: 0, vy: 0 };
 
@@ -451,6 +482,7 @@ function computeRelevantValues() {
 
     // เติมค่าเป้าหมายที่ถือว่ามีความเกี่ยวข้องกับการคำนวณ
     relevantValues.push(f1.m, f2.m);
+    relevantValues.push(f1.m + f2.m, Math.abs(f1.m - f2.m)); // ค่าบวกลบตรงๆ สำหรับข้อง่าย
     relevantValues.push(f1x, f1y, f2x, f2y);
     relevantValues.push(rx, ry);
     relevantValues.push(R);
@@ -458,7 +490,7 @@ function computeRelevantValues() {
     relevantValues.push(f1.m * f1.m, f2.m * f2.m, f1.m * f1.m + f2.m * f2.m);
     relevantValues.push(rx * rx + ry * ry);
 
-    // เพิ่มมุมเทียบเคียง (เช่น มุมแหลม/มุมฉากในสามเหลี่ยมแรง)
+    // เพิ่มมุมเทียบเคียง
     let refAngleR = (angR > 180) ? angR - 180 : angR;
     let refAngleE = (angE > 180) ? angE - 180 : angE;
     relevantValues.push(refAngleR, refAngleE);
@@ -472,7 +504,29 @@ function recordCalcResult(val) {
 
 function generateNewProblem() {
     if (isFinished) return;
-    const p = standardProblems[Math.floor(Math.random() * standardProblems.length)];
+
+    problemCount++;
+    let p;
+
+    // 🎯 เงื่อนไข: 3 ข้อแรกสำหรับนักเรียนทุกคน จะเป็น "ข้อง่าย" (ทิศเดียวกัน/ตรงข้าม)
+    // การทำถูก 2 ใน 3 ข้อนี้จะได้รับ 2 คะแนนแรกทันที!
+    if (problemCount <= 3) {
+        p = easyProblems[Math.floor(Math.random() * easyProblems.length)];
+        const badge = document.getElementById('levelBadge');
+        if (badge) {
+            badge.className = "level-badge level-easy";
+            badge.innerText = `🟢 ระดับง่าย (${problemCount}/3) : แรงทิศเดียวกัน/ตรงข้าม`;
+        }
+    } else {
+        // ข้อที่ 4-8 จะสุ่มจากข้อทั่วไป (ตั้งฉาก/ทำมุมใดๆ)
+        p = normalProblems[Math.floor(Math.random() * normalProblems.length)];
+        const badge = document.getElementById('levelBadge');
+        if (badge) {
+            badge.className = "level-badge level-normal";
+            badge.innerText = `🔵 ระดับท้าทาย (ข้อที่ ${problemCount}/8) : แรงทำมุมต่อกัน`;
+        }
+    }
+
     f1 = { ...p.f1 };
     f2 = { ...p.f2 };
 
@@ -514,7 +568,7 @@ function togglePin() {
         });
 
         if (!isRelevant) {
-            alert("⚠️ ผลลัพธ์ในเครื่องคิดเลขไม่เกี่ยวข้องกับโจทย์ข้อนี้! กรุณาใช้เครื่องคิดเลขในการคำนวณแตกแรงหรือหาแรงลัพธ์ก่อน");
+            alert("⚠️ ผลลัพธ์ในเครื่องคิดเลขไม่เกี่ยวข้องกับโจทย์ข้อนี้! กรุณาใช้เครื่องคิดเลขในการคำนวณก่อน");
             return;
         }
 
@@ -624,7 +678,9 @@ function checkGameEnd() {
         document.getElementById('btnPin').disabled = true;
         document.getElementById('btnRandom').disabled = true;
 
-        const msg = `🏆 จบการทดสอบ!\nคะแนนที่ได้: ${score} / 5 คะแนน\nจำนวนครั้งที่ใช้: ${attempts} / 8 ครั้ง`;
+        const msg = `🏆 จบการทดสอบ!
+คะแนนที่ได้: ${score} / 5 คะแนน
+จำนวนครั้งที่ใช้: ${attempts} / 8 ครั้ง`;
         alert(msg);
         document.getElementById('statusText').innerText = `🏆 จบการทดสอบ | คะแนนสรุป: ${score}/5 (ใช้ไป ${attempts}/8 ครั้ง)`;
         document.getElementById('statusText').style.color = "#ffd166";
@@ -871,7 +927,7 @@ function calcTrig(fn) {
     if (fn === 'cos') res = Math.cos(rad);
     if (fn === 'tan') res = Math.tan(rad);
 
-    if (Math.abs(res) < 1e-12) res = 0; // ป้องกันปัญหา Floating Point ของ JS
+    if (Math.abs(res) < 1e-12) res = 0;
 
     let finalVal = parseFloat(res.toFixed(4));
     calcDisp.value = finalVal;
