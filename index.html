@@ -106,12 +106,34 @@
         .score-text { font-size: 16px; font-weight: bold; color: #2ecc71; }
         .attempt-text { font-size: 13px; color: #f1c40f; }
 
+        .input-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
         input[type=range] {
-            width: 100%;
+            flex: 1;
             padding: 5px 0;
             accent-color: #00d2d3;
             cursor: pointer;
         }
+        input[type=number].num-input {
+            width: 70px;
+            padding: 4px 6px;
+            background: #141622;
+            border: 1px solid #00d2d3;
+            border-radius: 6px;
+            color: #00d2d3;
+            font-weight: bold;
+            font-size: 14px;
+            text-align: center;
+        }
+        input[type=number].num-input:focus {
+            outline: none;
+            box-shadow: 0 0 5px rgba(0, 210, 211, 0.5);
+        }
+
         button.action-btn {
             width: 100%;
             padding: 12px;
@@ -218,7 +240,7 @@
             <div class="header-info">
                 <div class="school-name">โรงเรียนมหาชนะชัยวิทยาคม</div>
                 <div class="teacher-name">ครูผู้สอน: ครูเอกวัฒน์ ทาศรีภู</div>
-                <div class="app-title">โต๊ะแรงลัพธ์</div>
+                <div class="app-title">โต๊ะแรงลัพธ์ (Force Table Simulator)</div>
             </div>
         </div>
     </header>
@@ -260,16 +282,16 @@
             <div class="box" style="border-left: 5px solid #00d2d3;">
                 <label style="color: #00d2d3;">🔧 คำนวณหาขนาดและทิศทางของแรงที่ 3 ที่ทำให้แรงลัพธ์จากทั้งสามแรงเป็นศูนย์</label>
                 
-                <label style="font-weight: normal; font-size: 12px; margin-top: 4px;">ขนาดแรง (N):</label>
-                <input type="range" id="ans_mag" min="0" max="15" value="0" step="0.1" oninput="document.getElementById('txt_mag').innerText = this.value">
-                <div style="font-size:12px; text-align: right; margin-bottom: 4px;">
-                    ขนาดที่เลือก: <b id="txt_mag" style="color:#00d2d3; font-size:15px;">0</b> N
+                <label style="font-weight: normal; font-size: 12px; margin-top: 6px;">ขนาดแรง (N):</label>
+                <div class="input-row">
+                    <input type="range" id="ans_mag" min="0" max="15" value="0" step="0.1" oninput="syncMagInput(this.value)">
+                    <input type="number" id="num_mag" class="num-input" min="0" max="15" value="0" step="0.1" oninput="syncMagInput(this.value)"> N
                 </div>
 
                 <label style="font-weight: normal; font-size: 12px;">มุม (°):</label>
-                <input type="range" id="ans_ang" min="0" max="360" value="180" step="1" oninput="document.getElementById('txt_ang').innerText = this.value">
-                <div style="font-size:12px; text-align: right;">
-                    มุมที่เลือก: <b id="txt_ang" style="color:#00d2d3; font-size:15px;">180</b>°
+                <div class="input-row">
+                    <input type="range" id="ans_ang" min="0" max="360" value="180" step="1" oninput="syncAngInput(this.value)">
+                    <input type="number" id="num_ang" class="num-input" min="0" max="360" value="180" step="1" oninput="syncAngInput(this.value)"> °
                 </div>
             </div>
 
@@ -341,7 +363,7 @@
 
 <script>
 // 📌 นำ Web App URL ที่ได้จาก Google Apps Script มาใส่ตรงนี้
-const GOOGLE_SCRIPT_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbz9kGelbm2JmIUepER92ZENo-60H30LHFWVfziGmZms7-HQ4rhhOzwANsfiXSwbWM9zRQ/execc";
+const GOOGLE_SCRIPT_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbz9kGelbm2JmIUepER92ZENo-60H30LHFWVfziGmZms7-HQ4rhhOzwANsfiXSwbWM9zRQ/exec";
 
 const canvas = document.getElementById('canvas');
 const ctx = canvas.getContext('2d');
@@ -361,7 +383,6 @@ let autoResetTimer = null;
 
 // 🎯 รายการโจทย์คลังแรง (รวม 21 ข้อ)
 const standardProblems = [
-    // --- 11 ข้อเดิม ---
     { f1: { m: 4, a: 0 },   f2: { m: 3, a: 90 } }, 
     { f1: { m: 3, a: 0 },   f2: { m: 4, a: 90 } }, 
     { f1: { m: 5, a: 0 },   f2: { m: 5, a: 90 } }, 
@@ -373,24 +394,38 @@ const standardProblems = [
     { f1: { m: 8, a: 0 },   f2: { m: 3, a: 180 } },
     { f1: { m: 6, a: 0 },   f2: { m: 8, a: 90 } }, 
     { f1: { m: 8, a: 0 },   f2: { m: 6, a: 90 } },
-
-    // --- เพิ่มใหม่อีก 10 ข้อ ---
-    { f1: { m: 5, a: 0 },   f2: { m: 12, a: 90 } },  // สามเหลี่ยม 5-12-13
-    { f1: { m: 4, a: 30 },  f2: { m: 4, a: 150 } },  // แรงเท่ากัน มุมสมมาตรแกน Y
-    { f1: { m: 6, a: 45 },  f2: { m: 6, a: 135 } },  // แรงเท่ากัน ทำมุม 90° เฉียง
-    { f1: { m: 7, a: 0 },   f2: { m: 7, a: 120 } },  // แรงเท่ากัน ทำมุม 120°
-    { f1: { m: 3, a: 30 },  f2: { m: 4, a: 120 } },  // ตั้งฉากกัน หมุนเอียง 30°
-    { f1: { m: 5, a: 45 },  f2: { m: 5, a: 315 } },  // แรงเท่ากัน มุมสมมาตรแกน X
-    { f1: { m: 10, a: 0 },  f2: { m: 5, a: 180 } },  // แรงตรงข้ามกัน (หักล้าง)
-    { f1: { m: 4, a: 0 },   f2: { m: 4, a: 60 } },   // แรงเท่ากัน ทำมุม 60°
-    { f1: { m: 6, a: 120 }, f2: { m: 8, a: 210 } },  // ตั้งฉากใน Quadrant 2 และ 3
-    { f1: { m: 5, a: 180 }, f2: { m: 12, a: 270 } }   // สามเหลี่ยม 5-12-13 ใน Quadrant 3
+    { f1: { m: 5, a: 0 },   f2: { m: 12, a: 90 } }, 
+    { f1: { m: 4, a: 30 },  f2: { m: 4, a: 150 } }, 
+    { f1: { m: 6, a: 45 },  f2: { m: 6, a: 135 } }, 
+    { f1: { m: 7, a: 0 },   f2: { m: 7, a: 120 } }, 
+    { f1: { m: 3, a: 30 },  f2: { m: 4, a: 120 } }, 
+    { f1: { m: 5, a: 45 },  f2: { m: 5, a: 315 } }, 
+    { f1: { m: 10, a: 0 },  f2: { m: 5, a: 180 } }, 
+    { f1: { m: 4, a: 0 },   f2: { m: 4, a: 60 } },  
+    { f1: { m: 6, a: 120 }, f2: { m: 8, a: 210 } }, 
+    { f1: { m: 5, a: 180 }, f2: { m: 12, a: 270 } } 
 ];
 
 let f1 = { m: 4, a: 0 };
 let f2 = { m: 3, a: 90 };
 let isPinPulled = false;
 let ring = { x: 0, y: 0, vx: 0, vy: 0 };
+
+function syncMagInput(val) {
+    let v = parseFloat(val);
+    if (isNaN(v)) v = 0;
+    v = Math.min(Math.max(v, 0), 15);
+    document.getElementById('ans_mag').value = v;
+    document.getElementById('num_mag').value = v;
+}
+
+function syncAngInput(val) {
+    let v = parseFloat(val);
+    if (isNaN(v)) v = 0;
+    v = Math.min(Math.max(v, 0), 360);
+    document.getElementById('ans_ang').value = v;
+    document.getElementById('num_ang').value = v;
+}
 
 function generateNewProblem() {
     if (isFinished) return;
@@ -428,12 +463,15 @@ function togglePin() {
         document.getElementById('statusText').innerText = "กำลังทดสอบสมดุล...";
         document.getElementById('statusText').style.color = "#f1c40f";
     } else {
-        resetPin(true); // เปลี่ยนโจทย์ใหม่ทันทีเมื่อกดปุ่มรีเซ็ต
+        resetPin(true);
     }
 }
 
 function resetPin(changeProblem = false) {
-    if (autoResetTimer) clearTimeout(autoResetTimer);
+    if (autoResetTimer) {
+        clearTimeout(autoResetTimer);
+        autoResetTimer = null;
+    }
 
     isPinPulled = false;
     ring = { x: 0, y: 0, vx: 0, vy: 0 };
@@ -444,8 +482,6 @@ function resetPin(changeProblem = false) {
 
     if (changeProblem && !isFinished) {
         generateNewProblem();
-    } else {
-        draw();
     }
 }
 
@@ -488,7 +524,6 @@ function updatePhysics() {
             }
             checkGameEnd();
 
-            // เปลี่ยนโจทย์ใหม่อัตโนมัติใน 1.8 วินาที
             if (!isFinished) {
                 autoResetTimer = setTimeout(() => { resetPin(true); }, 1800);
             }
@@ -510,15 +545,11 @@ function updatePhysics() {
             currentEvaluated = true;
             checkGameEnd();
 
-            // เปลี่ยนโจทย์ใหม่อัตโนมัติใน 1.8 วินาที
             if (!isFinished) {
                 autoResetTimer = setTimeout(() => { resetPin(true); }, 1800);
             }
         }
-        return;
     }
-
-    requestAnimationFrame(loop);
 }
 
 function checkGameEnd() {
@@ -532,7 +563,6 @@ function checkGameEnd() {
         document.getElementById('statusText').innerText = `🏆 จบการทดสอบ | คะแนนสรุป: ${score}/5 (ใช้ไป ${attempts}/8 ครั้ง)`;
         document.getElementById('statusText').style.color = "#ffd166";
 
-        // บันทึกข้อมูลลง Google Sheet อัตโนมัติ
         sendDataToGoogleSheet();
     }
 }
@@ -551,7 +581,7 @@ function sendDataToGoogleSheet() {
         timestamp: new Date().toLocaleString("th-TH")
     };
 
-    if (GOOGLE_SCRIPT_WEB_APP_URL.includes("YOUR_SCRIPT_ID_HERE")) {
+    if (!GOOGLE_SCRIPT_WEB_APP_URL || GOOGLE_SCRIPT_WEB_APP_URL.includes("YOUR_SCRIPT_ID_HERE")) {
         console.warn("ยังไม่ได้ตั้งค่า Google Script Web App URL");
         return;
     }
@@ -590,7 +620,7 @@ function drawDegreeScale() {
             strokeColor = '#4cc9f0'; 
             lineWidth = 1.8;
         } else if (deg % 5 === 0) {
-            tickLength = 8;       
+            tickLength = 8;        
             strokeColor = '#a0aec0';
             lineWidth = 1.2;
         }
@@ -704,14 +734,24 @@ function draw() {
     ctx.stroke();
 }
 
-function loop() {
+function mainLoop() {
     updatePhysics();
     draw();
+    requestAnimationFrame(mainLoop);
 }
 
 // ==================== ระบบเครื่องคิดเลขวิทยาศาสตร์ + Drag & Drop ====================
 const calcDisp = document.getElementById('calcDisplay');
 let isNewCalc = true;
+
+function evaluateCalcExpression() {
+    try {
+        let expr = calcDisp.value.replace(/×/g, '*').replace(/÷/g, '/');
+        return eval(expr);
+    } catch(e) {
+        return NaN;
+    }
+}
 
 function calcNum(val) {
     if (calcDisp.value === "0" || calcDisp.value === "Error" || isNewCalc) {
@@ -742,60 +782,62 @@ function calcDel() {
 }
 
 function calcEqual() {
-    try {
-        let expr = calcDisp.value.replace(/×/g, '*').replace(/÷/g, '/');
-        let res = eval(expr);
-        calcDisp.value = Number.isInteger(res) ? res : parseFloat(res.toFixed(4));
-        isNewCalc = true;
-    } catch (e) {
+    let res = evaluateCalcExpression();
+    if (isNaN(res) || !isFinite(res)) {
         calcDisp.value = "Error";
-        isNewCalc = true;
+    } else {
+        calcDisp.value = Number.isInteger(res) ? res : parseFloat(res.toFixed(4));
     }
+    isNewCalc = true;
 }
 
 function calcTrig(fn) {
-    try {
-        let val = parseFloat(calcDisp.value);
-        let rad = val * Math.PI / 180;
-        let res = 0;
-        if (fn === 'sin') res = Math.sin(rad);
-        if (fn === 'cos') res = Math.cos(rad);
-        if (fn === 'tan') res = Math.tan(rad);
-        calcDisp.value = parseFloat(res.toFixed(4));
-        isNewCalc = true;
-    } catch (e) {
+    let val = evaluateCalcExpression();
+    if (isNaN(val)) {
         calcDisp.value = "Error";
+        return;
     }
+    let rad = val * Math.PI / 180;
+    let res = 0;
+    if (fn === 'sin') res = Math.sin(rad);
+    if (fn === 'cos') res = Math.cos(rad);
+    if (fn === 'tan') res = Math.tan(rad);
+
+    if (Math.abs(res) < 1e-12) res = 0; // ป้องกันปัญหา Floating Point ของ JS
+
+    calcDisp.value = parseFloat(res.toFixed(4));
+    isNewCalc = true;
 }
 
 function calcArcTrig(fn) {
-    try {
-        let val = parseFloat(calcDisp.value);
-        let rad = 0;
-        if (fn === 'asin') rad = Math.asin(val);
-        if (fn === 'acos') rad = Math.acos(val);
-        if (fn === 'atan') rad = Math.atan(val);
-        let deg = rad * 180 / Math.PI;
-        calcDisp.value = parseFloat(deg.toFixed(2));
-        isNewCalc = true;
-    } catch (e) {
+    let val = evaluateCalcExpression();
+    if (isNaN(val)) {
         calcDisp.value = "Error";
+        return;
     }
+    let rad = 0;
+    if (fn === 'asin') rad = Math.asin(val);
+    if (fn === 'acos') rad = Math.acos(val);
+    if (fn === 'atan') rad = Math.atan(val);
+    
+    if (isNaN(rad)) {
+        calcDisp.value = "Error";
+        return;
+    }
+    let deg = rad * 180 / Math.PI;
+    calcDisp.value = parseFloat(deg.toFixed(2));
+    isNewCalc = true;
 }
 
 function calcSqrt() {
-    try {
-        let val = parseFloat(calcDisp.value);
-        if (val < 0) {
-            calcDisp.value = "Error";
-        } else {
-            let res = Math.sqrt(val);
-            calcDisp.value = Number.isInteger(res) ? res : parseFloat(res.toFixed(4));
-        }
-        isNewCalc = true;
-    } catch (e) {
+    let val = evaluateCalcExpression();
+    if (isNaN(val) || val < 0) {
         calcDisp.value = "Error";
+    } else {
+        let res = Math.sqrt(val);
+        calcDisp.value = Number.isInteger(res) ? res : parseFloat(res.toFixed(4));
     }
+    isNewCalc = true;
 }
 
 function saveCurrentResult() {
@@ -845,7 +887,7 @@ calcDisp.ondrop = (e) => {
 
 // เริ่มต้นระบบ
 generateNewProblem();
-setInterval(loop, 1000 / 60);
+requestAnimationFrame(mainLoop);
 </script>
 
 </body>
